@@ -481,3 +481,10 @@ body, a, button { cursor:none }
     height: 100%;
     object-fit: cover;
 }
+/* Match Center: keep the unconfirmed fixture out of the layout. */
+.match-notice[hidden],.match-fixture[hidden]{display:none}
+.match-notice{margin-bottom:0}
+.match-notice>div>strong{display:block;margin-top:6px;font-size:clamp(14px,3vw,20px)}
+.vs time{font:700 10px Orbitron;color:#6ec5ff}
+.stats-source{margin:14px 0 0;color:#9cb1c7;font-size:.875rem;line-height:1.6}
+.stats-source a{color:#6ec5ff;text-decoration:underline;text-underline-offset:3px}

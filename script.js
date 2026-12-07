@@ -14,9 +14,9 @@ modal.onclick=e=>{if(e.target===modal)modal.classList.remove('open')};
 document.getElementById('year').textContent=new Date().getFullYear();
 
 // ===== VEXRYN V3 CONFIG =====
-// Change this when the next match is booked.
-// Format: YYYY-MM-DDTHH:MM:SS+02:00
-const NEXT_MATCH = "2026-10-11T20:14:00+02:00";
+// Only set this when a fixture is confirmed. Example shape:
+// { startsAt: "YYYY-MM-DDTHH:MM:SS+02:00", opponent: "...", tournament: "...", format: "CS2 // BO3" }
+const NEXT_FIXTURE = null;
 
 const playerSetups = {
   xyloo: {
@@ -115,21 +115,49 @@ const playerProfiles = {
   }
 };
 
-function updateCountdown(){
-  const diff = new Date(NEXT_MATCH).getTime() - Date.now();
-  if(diff <= 0){
-    document.getElementById("countdownStatus").textContent = "OPERATION WINDOW OPEN";
-    ["days","hours","minutes","seconds"].forEach(id=>document.getElementById(id).textContent="00");
-    return;
+function initMatchCenter(fixture){
+  if (!fixture?.opponent || !fixture.tournament || !fixture.format || !fixture.startsAt) return;
+  const starts = Date.parse(fixture.startsAt);
+  if (!Number.isFinite(starts) || starts <= Date.now()) return;
+
+  const notice = document.getElementById("fixtureNotice");
+  const confirmed = document.getElementById("confirmedFixture");
+  const date = document.getElementById("fixtureDate");
+  let timer;
+  date.dateTime = fixture.startsAt;
+  date.textContent = new Intl.DateTimeFormat("en-ZA", {
+    dateStyle: "medium", timeStyle: "short", timeZone: "Africa/Johannesburg"
+  }).format(starts) + " SAST";
+  document.getElementById("fixtureOpponent").textContent = fixture.opponent;
+  document.getElementById("fixtureTournament").textContent = fixture.tournament;
+  document.getElementById("fixtureFormat").textContent = fixture.format;
+
+  function update(){
+    const diff = starts - Date.now();
+    if (diff <= 0){
+      confirmed.hidden = true;
+      notice.hidden = false;
+      clearInterval(timer);
+      return;
+    }
+    const secondsLeft = Math.ceil(diff / 1000);
+    const units = {
+      days: Math.floor(secondsLeft / 86400),
+      hours: Math.floor(secondsLeft / 3600) % 24,
+      minutes: Math.floor(secondsLeft / 60) % 60,
+      seconds: secondsLeft % 60
+    };
+    for (const [id, value] of Object.entries(units)){
+      document.getElementById(id).textContent = String(value).padStart(2, "0");
+    }
   }
-  const d=Math.floor(diff/86400000), h=Math.floor(diff/3600000)%24, m=Math.floor(diff/60000)%60, s=Math.floor(diff/1000)%60;
-  document.getElementById("days").textContent=String(d).padStart(2,"0");
-  document.getElementById("hours").textContent=String(h).padStart(2,"0");
-  document.getElementById("minutes").textContent=String(m).padStart(2,"0");
-  document.getElementById("seconds").textContent=String(s).padStart(2,"0");
-  document.getElementById("countdownStatus").textContent="COUNTDOWN ACTIVE";
+
+  notice.hidden = true;
+  confirmed.hidden = false;
+  timer = setInterval(update, 1000);
+  update();
 }
-updateCountdown(); setInterval(updateCountdown,1000);
+initMatchCenter(NEXT_FIXTURE);
 
 function renderSetup(key){
   const p=playerSetups[key], grid=document.getElementById("gearGrid");

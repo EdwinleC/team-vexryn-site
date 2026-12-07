@@ -172,32 +172,40 @@
 
 <section class="section" id="matches">
   <div class="heading reveal"><p class="kicker">02 // MATCH CENTER</p><h2>NEXT BATTLE</h2></div>
-  <div class="countdown-panel reveal">
-    <div><small>NEXT OPERATION BEGINS IN</small><strong id="countdownStatus">AWAITING DATE</strong></div>
-    <div class="countdown" id="countdown">
-      <div><b id="days">00</b><span>DAYS</span></div>
-      <div><b id="hours">00</b><span>HOURS</span></div>
-      <div><b id="minutes">00</b><span>MIN</span></div>
-      <div><b id="seconds">00</b><span>SEC</span></div>
-    </div>
+  <div class="match-notice countdown-panel reveal" id="fixtureNotice">
+    <div><small>MATCH STATUS</small><strong>Next fixture to be announced</strong></div>
   </div>
-  <div class="match reveal">
-    <div class="match-head"><span class="blue">● UPCOMING</span><span>CS2 // BO3</span></div>
-    <div class="match-main">
-      <div class="side vex"><img src="assets/vexryn-logo.png" alt=""><h3>VEXRYN</h3></div>
-      <div class="vs"><strong>VS</strong><span>TBA</span><small>DATE & TIME TO BE ANNOUNCED</small></div>
-      <div class="side"><div class="unknown">?</div><h3>OPPONENT</h3></div>
+  <div class="match-fixture" id="confirmedFixture" hidden>
+    <div class="countdown-panel reveal">
+      <div><small>NEXT OPERATION BEGINS IN</small><strong>CONFIRMED FIXTURE</strong></div>
+      <div class="countdown" id="countdown" aria-label="Time until next fixture">
+        <div><b id="days">00</b><span>DAYS</span></div>
+        <div><b id="hours">00</b><span>HOURS</span></div>
+        <div><b id="minutes">00</b><span>MIN</span></div>
+        <div><b id="seconds">00</b><span>SEC</span></div>
+      </div>
     </div>
-    <div class="match-foot"><span>TOURNAMENT // TBA</span><span>SERVER // TBA</span></div>
+    <div class="match reveal">
+      <div class="match-head"><span class="blue">● UPCOMING</span><span id="fixtureFormat"></span></div>
+      <div class="match-main">
+        <div class="side vex"><img src="assets/vexryn-logo.png" alt=""><h3>VEXRYN</h3></div>
+        <div class="vs"><strong>VS</strong><time id="fixtureDate"></time></div>
+        <div class="side"><h3 id="fixtureOpponent"></h3></div>
+      </div>
+      <div class="match-foot"><span id="fixtureTournament"></span></div>
+    </div>
   </div>
 </section>
 
 <section class="section" id="stats">
   <div class="heading reveal"><p class="kicker">03 // TELEMETRY</p><h2>TEAM STATS</h2></div>
   <div class="stats">
-    <div class="stat reveal"><strong>0</strong><span>MATCHES</span></div><div class="stat reveal"><strong>0</strong><span>WINS</span></div>
-    <div class="stat reveal"><strong>0%</strong><span>WIN RATE</span></div><div class="stat reveal"><strong>—</strong><span>BEST MAP</span></div>
+    <div class="stat reveal"><strong>#27</strong><span>ACGL TEAM RANK</span></div>
+    <div class="stat reveal"><strong>9</strong><span>ACGL MATCHES</span></div>
+    <div class="stat reveal"><strong>6</strong><span>WINS</span></div>
+    <div class="stat reveal"><strong>67%</strong><span>WIN RATE</span></div>
   </div>
+  <p class="stats-source reveal">ACGL snapshot as of <time datetime="2026-12-07">7 December 2026</time> · <a href="https://acgl.gg/team/51422">Team results</a> · <a href="https://acgl.gg/cs/teams">Team rankings</a></p>
 </section>
 
 <section class="section" id="media">
