@@ -26,3 +26,6 @@ Open `index.html`, search for `PLAYER LEADERBOARD`, and replace the `—` values
 The three cards are currently placeholders. Replace them with your chosen Twitch/YouTube clips when ready.
 
 Upload all files/folders to the root of your GitHub Pages repo.
+
+## Player stats relay
+The site uses a Cloudflare Worker for Leetify because the upstream API now requires a key. Deploy `worker.mjs` as a module Worker on the Free plan. Add encrypted secret `LEETIFY_API_KEY` in its settings, not in code. Set `STATS_ENDPOINT` in script.js to its public HTTPS /stats route. Never commit API responses or credentials. The fixed roster cache expires after 30 minutes (one minute on errors). Run `node --test worker.test.mjs` for mocked tests. No permanent stats storage.
