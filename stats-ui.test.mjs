@@ -1,0 +1,24 @@
+import {test} from "node:test";
+import assert from "node:assert/strict";
+import vm from "node:vm";
+import fs from "node:fs";
+test("renders valid profile data, handles unavailable and clears former cache",async()=>{
+ const file=fs.readFileSync("script.js","utf8");
+ const slice=file.slice(file.indexOf("// ===== LEETIFY API ====="),file.indexOf("// ===== PLAYER DOSSIER =====")).replace('const STATS_ENDPOINT = "";','const STATS_ENDPOINT = "https://example.workers.dev/stats";');
+ const els=new Map(), el=id=>{if(!els.has(id))els.set(id,{textContent:"--"});return els.get(id)};
+ let removed=false, mode="ok";
+ const ctx=vm.createContext({document:{getElementById:el,addEventListener(){}},localStorage:{removeItem(k){removed=k==="vexryn-leetify-stats"}},fetch:async()=> mode==="ok"?Response.json({players:{xyloo:{ranks:{leetify:1.9,premier:26500},rating:{aim:89.4},winrate:.705}},fetchedAt:new Date().toISOString(),expiresAt:new Date(Date.now()+60000).toISOString()}):Response.json({error:"unavailable"},{status:503}),setTimeout(){return 1},clearTimeout(){},AbortSignal,openPlayerProfile(){}});
+ vm.runInContext(slice,ctx);
+ await vm.runInContext("loadVexrynStats()",ctx);
+ assert.equal(removed,true);
+ assert.equal(el("xyloo-leetify").textContent,"1.90");
+ assert.equal(el("xyloo-winrate").textContent,"70.5%");
+ assert.equal(el("xyloo-aim").textContent,"89.4");
+ assert.equal(el("piesang-leetify").textContent,"—");
+ assert.match(el("playerStatsStatus").textContent,/1\/5 profiles available/);
+ mode="error";
+ vm.runInContext("expiresAt=0",ctx);
+ await vm.runInContext("loadVexrynStats()",ctx);
+ assert.equal(el("xyloo-leetify").textContent,"—");
+ assert.match(el("playerStatsStatus").textContent,/unavailable/);
+});

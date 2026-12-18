@@ -186,147 +186,65 @@ function scheduleLightning(){
 scheduleLightning();
 
 // ===== LEETIFY API =====
-
 let leetifyPlayerData = {};
-
-const LEETIFY_API = "https://api-public.cs-prod.leetify.com/v3/profile";
-
-const vexrynPlayers = [
-  {
-    key: "xyloo",
-    steamId: "76561198998256189"
-  },
-  {
-    key: "piesang",
-    steamId: "76561199778733993"
-  },
-  {
-    key: "vortexxxx",
-    steamId: "76561198026210094"
-  },
-  {
-    key: "madkmc",
-    steamId: "76561198311851014"
-  },
-  {
-    key: "an4vr1n",
-    steamId: "76561198019298244"
-  }
-];
-
-const LEETIFY_CACHE_KEY = "vexryn-leetify-stats";
-const LEETIFY_CACHE_TIME = 30 * 60 * 1000; // 30 minutes
-
+let activeProfileKey = null;
+const STATS_ENDPOINT = ""; // Set to the deployed Worker URL ending in /stats.
+const playerKeys = ["xyloo","piesang","vortexxxx","madkmc","an4vr1n"];
+let statsLoading = false;
+let refreshTimer;
+let expiresAt = 0;
+try { localStorage.removeItem("vexryn-leetify-stats"); } catch {}
+const metric = (n, fn) => typeof n === "number" && Number.isFinite(n) ? fn(n) : "—";
 function displayLeetifyPlayer(key, data) {
-  document.getElementById(`${key}-leetify`).textContent =
-    data.ranks?.leetify != null
-      ? data.ranks.leetify.toFixed(2)
-      : "—";
-
-  document.getElementById(`${key}-winrate`).textContent =
-    data.winrate != null
-      ? `${(data.winrate * 100).toFixed(1)}%`
-      : "—";
-
-  document.getElementById(`${key}-aim`).textContent =
-    data.rating?.aim != null
-      ? data.rating.aim.toFixed(1)
-      : "—";
-
-  document.getElementById(`${key}-premier`).textContent =
-    data.ranks?.premier != null
-      ? data.ranks.premier.toLocaleString()
-      : "—";
+  const fields = {
+    leetify: metric(data?.ranks?.leetify,n=>n.toFixed(2)),
+    winrate: metric(data?.winrate,n=>(n*100).toFixed(1)+"%"),
+    aim: metric(data?.rating?.aim,n=>n.toFixed(1)),
+    premier: metric(data?.ranks?.premier,n=>n.toLocaleString())
+  };
+  for (const [field,value] of Object.entries(fields)) {
+    const target=document.getElementById(key+"-"+field);
+    if(target) target.textContent=value;
+  }
 }
-
-async function loadVexrynStats() {
-
-  const cached = localStorage.getItem(LEETIFY_CACHE_KEY);
-
-  if (cached) {
-    try {
-      const cache = JSON.parse(cached);
-
-      if (Date.now() - cache.timestamp < LEETIFY_CACHE_TIME) {
-
-        console.log("VEXRYN // Loading Leetify stats from cache");
-
-        Object.entries(cache.players).forEach(([key, data]) => {
-
-    leetifyPlayerData[key] = data;
-
-    displayLeetifyPlayer(key, data);
-
+function renderStats(players) {
+  leetifyPlayerData=players;
+  for(const key of playerKeys) displayLeetifyPlayer(key,players[key]);
+  if(activeProfileKey) openPlayerProfile(activeProfileKey);
+}
+function setStatsStatus(message) {
+  const el=document.getElementById("playerStatsStatus");
+  if(el) el.textContent=message;
+}
+async function loadVexrynStats(){
+  if(statsLoading) return;
+  statsLoading=true;
+  clearTimeout(refreshTimer);
+  if(Date.now()>=expiresAt) renderStats({});
+  setStatsStatus("Loading player stats…");
+  try {
+    if(!STATS_ENDPOINT) throw new Error("Not configured");
+    const r=await fetch(STATS_ENDPOINT,{cache:"no-store",signal:AbortSignal.timeout(15000)});
+    if(!r.ok) throw new Error("Stats temporarily unavailable");
+    const data=await r.json();
+    const deadline=Date.parse(data.expiresAt), now=Date.now();
+    if(!Number.isFinite(deadline)||deadline<=now||deadline-now>1800000) throw new Error("Invalid or expired stats");
+    expiresAt=deadline;
+    const players=Object.fromEntries(playerKeys.filter(k=>data.players?.[k] && typeof data.players[k]==="object").map(k=>[k,data.players[k]]));
+    renderStats(players);
+    const count=Object.keys(players).length;
+    const time=new Date(data.fetchedAt).toLocaleString("en-ZA",{timeZone:"Africa/Johannesburg",hour:"2-digit",minute:"2-digit",day:"numeric",month:"short"});
+    setStatsStatus(count ? count+"/5 profiles available · updated "+time+" SAST" : "Player stats temporarily unavailable");
+    refreshTimer=setTimeout(loadVexrynStats,Math.max(1000,expiresAt-Date.now()));
+  } catch {
+    if(Date.now()>=expiresAt) renderStats({});
+    setStatsStatus("Player stats temporarily unavailable. Retrying shortly.");
+    refreshTimer=setTimeout(loadVexrynStats,Math.max(1000,Math.min(60000,expiresAt-Date.now()>0?expiresAt-Date.now():60000)));
+  } finally { statsLoading=false; }
+}
+document.addEventListener("visibilitychange",()=>{
+  if(!document.hidden && Date.now()>=expiresAt) loadVexrynStats();
 });
-
-        return;
-      }
-    } catch (error) {
-      console.warn("VEXRYN // Invalid Leetify cache");
-    }
-  }
-
-  console.log("VEXRYN // Fetching fresh Leetify stats");
-
-  const players = {};
-
-  for (const player of vexrynPlayers) {
-
-    try {
-
-      const response = await fetch(
-        `${LEETIFY_API}?steam64_id=${player.steamId}`
-      );
-
-      if (!response.ok) {
-        console.warn(
-          `VEXRYN // ${player.key} returned ${response.status}`
-        );
-
-        continue;
-      }
-
-      const data = await response.json();
-
-players[player.key] = data;
-
-leetifyPlayerData[player.key] = data;
-
-displayLeetifyPlayer(player.key, data);
-
-      console.log(`VEXRYN // ${player.key} loaded`);
-
-    } catch (error) {
-
-      console.error(
-        `VEXRYN // Failed to load ${player.key}`,
-        error
-      );
-
-    }
-
-    // Don't hammer Leetify
-    await new Promise(resolve => setTimeout(resolve, 2000));
-  }
-
-  if (Object.keys(players).length > 0) {
-
-    localStorage.setItem(
-      LEETIFY_CACHE_KEY,
-      JSON.stringify({
-        timestamp: Date.now(),
-        players
-      })
-    );
-
-  }
-}
-
-
-
-
-loadVexrynStats();
-
 // ===== PLAYER DOSSIER =====
 
 const playerModal = document.getElementById("playerModal");
@@ -338,6 +256,7 @@ function openPlayerProfile(key) {
   const setup = playerSetups[key];
 
   if (!player) return;
+  activeProfileKey = key;
 
   document.getElementById("profileName").textContent = player.name;
   document.getElementById("profileNumber").textContent = `#${player.number}`;
@@ -436,6 +355,7 @@ animatePerformanceBar(
 }
 
 function closePlayerProfile() {
+  activeProfileKey = null;
   playerModal.classList.remove("open");
   document.body.style.overflow = "";
 }
@@ -461,3 +381,5 @@ document.addEventListener("keydown", event => {
     closePlayerProfile();
   }
 });
+
+loadVexrynStats();
