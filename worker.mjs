@@ -34,7 +34,7 @@ async function retrieve(env) {
     try {
       const r=await fetch(API+"?steam64_id="+id, {
         headers:{Authorization:"Bearer "+env.LEETIFY_API_KEY},
-        redirect:"error",signal:AbortSignal.timeout(10000)
+        redirect:"manual",signal:AbortSignal.timeout(10000)
       });
       if(r.status===404 || r.status===403){unavailable++;return;}
       if(!r.ok){failed=true;return;}

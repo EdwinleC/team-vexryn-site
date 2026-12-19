@@ -15,6 +15,7 @@ test("fixed roster, safe key, cache, privacy and failures",async()=>{
  globalThis.fetch=async (u,o)=>{
    calls.push(u);
    assert.equal(o.headers.Authorization,"Bearer test-key");
+   assert.equal(o.redirect,"manual");
    const id=new URL(u).searchParams.get("steam64_id");
    if(id==="76561199778733993")return Response.json({error:"private"},{status:404});
    if(id==="76561198026210094")return Response.json({privacy_mode:"private",steam64_id:id,ranks:{leetify:99}});
