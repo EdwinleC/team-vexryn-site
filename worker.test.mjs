@@ -42,3 +42,34 @@ test("fixed roster, safe key, cache, privacy and failures",async()=>{
  assert.ok(Date.parse(good.expiresAt)-Date.now()<=1800000);
  }finally {globalThis.fetch=originalFetch;}
 });
+
+test("concurrent cache misses do not share upstream work",async()=>{
+ const originalFetch=globalThis.fetch;
+ const originalCaches=globalThis.caches;
+ let calls=0;
+ let unblock;
+ const barrier=new Promise(resolve=>{unblock=resolve});
+ try {
+  globalThis.caches={default:{
+   async match(){return undefined},
+   async put(){},
+  }};
+  globalThis.fetch=async(u)=>{
+   calls++;
+   await barrier;
+   return Response.json({privacy_mode:"public",steam64_id:new URL(u).searchParams.get("steam64_id")});
+  };
+  const env={LEETIFY_API_KEY:"test-key"};
+  const a=worker.fetch(new Request(url),env);
+  const b=worker.fetch(new Request(url),env);
+  await new Promise(resolve=>setImmediate(resolve));
+  unblock();
+  const results=await Promise.all([a,b]);
+  assert.equal(calls,10);
+  for(const res of results) assert.equal(Object.keys((await res.json()).players).length,5);
+ }finally {
+  unblock?.();
+  globalThis.fetch=originalFetch;
+  globalThis.caches=originalCaches;
+ }
+});

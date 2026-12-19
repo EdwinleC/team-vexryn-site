@@ -25,7 +25,6 @@ function response(data, status=200, cache="no-store") {
     "X-Content-Type-Options":"nosniff"
   }});
 }
-let pending;
 async function retrieve(env) {
   const players = {};
   let failed = false;
@@ -61,15 +60,15 @@ export default {
       if(Date.parse(d.expiresAt)>Date.now()) return response(d);
       await cache.delete(key);
     }
-    if(!pending) pending=(async()=>{
-      const d=await retrieve(env);
-      // Short cache on upstream failure to avoid hammering rate limits.
-      // Store only the sanitized fields, never longer than 30 minutes.
-      const ttl=d.failed?60:TTL;
-      d.expiresAt=new Date(Date.now()+ttl*1000).toISOString();
+    // Cache and upstream I/O belong to this request's execution context.
+    const d=await retrieve(env);
+    const ttl=d.failed?60:TTL;
+    d.expiresAt=new Date(Date.now()+ttl*1000).toISOString();
+    try {
       await cache.put(key,response(d,200,"public, max-age="+ttl));
-      return d;
-    })().finally(()=>{pending=undefined;});
-    return response(await pending);
+    } catch {
+      // Caching is best-effort; an unavailable cache must not hide fresh stats.
+    }
+    return response(d);
   }
 };
